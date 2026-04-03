@@ -2,11 +2,6 @@
 // This source is subject to the Microsoft Public License.
 // See http://www.microsoft.com/resources/sharedsource/licensingbasics/sharedsourcelicenses.mspx.
 // All other rights reserved.
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-
 using LinqToStdf;
 using LinqToStdf.Records.V4;
 
