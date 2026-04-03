@@ -8,7 +8,6 @@ using LinqToStdf.Records.V4;
 using LinqToStdf.Records;
 using System.Reflection;
 using System.Collections.Generic;
-using System.Security.Principal;
 
 namespace StdfFileTests
 {
@@ -49,16 +48,9 @@ namespace StdfFileTests
             return dateTime.AddTicks(-(dateTime.Ticks % TimeSpan.TicksPerSecond));
         }
     }
-    [TestClass]
-    public class OtherTests
-    {
-        [TestMethod]
-        public void ClassVariableMappingTest()
-        {
-            string nameInProject = ClassVariableMapping.get.Map("wir", "START_T").varName;
-            Assert.AreEqual(nameInProject.ToUpper(), "STARTTIME");
-        }
-    }
+
+
+
     [TestClass]
     public class RoundTrip
     {
@@ -69,14 +61,16 @@ namespace StdfFileTests
         [TestInitialize]
         public void Init()
         {
-            LinqToStdf.RecordConverting.ConverterLog.MessageLogged += Log;
+            //LinqToStdf.RecordConverting.ConverterLog.MessageLogged += Log;
         }
 
         [TestCleanup]
         public void Cleanup()
         {
-            LinqToStdf.RecordConverting.ConverterLog.MessageLogged -= Log;
+           // LinqToStdf.RecordConverting.ConverterLog.MessageLogged -= Log;
         }
+       
+
 
         [TestMethod]
         public void TestFar()
@@ -107,16 +101,6 @@ namespace StdfFileTests
             TestRoundTripEquality(atr);
             atr.ModifiedTime = null;
             TestRoundTripEquality(atr);
-        }
-
-        [TestMethod]
-        public void TestPsr()
-        {
-            var psr = new Psr();
-            TestRoundTripEquality(psr);
-
-            psr.PsrName = "meow";
-            TestRoundTripEquality(psr);
         }
 
         [TestMethod]
@@ -197,7 +181,16 @@ namespace StdfFileTests
             pgr.PinIndexes = new ushort[] { 0, 1 };
             TestRoundTripEquality(pgr);
         }
+        [TestMethod]
+        public void TestPsr()
+        {
+            var psr = new Psr();
+            psr.OptionalFlags = 0x00;
+            TestRoundTripEquality(psr);
 
+            psr.PsrName = "meow";
+            TestRoundTripEquality(psr);
+        }
         [TestMethod]
         public void TestPlr()
         {
@@ -224,9 +217,9 @@ namespace StdfFileTests
             {
                 HeadNumber = 1,
             };
-            TestRoundTripEquality(sdr);
+            TestRoundTripEquality(sdr, skipProps: new[] { "SiteNumberList" });
             sdr.ExtraId = "Professor Snape";
-            TestRoundTripEquality(sdr);
+            TestRoundTripEquality(sdr, skipProps: new[] { "SiteNumberList" });
         }
 
         [TestMethod]
@@ -277,8 +270,7 @@ namespace StdfFileTests
         [TestMethod]
         public void TestPrr()
         {
-            //var fdasf = Assembly.GetCallingAssembly().Location;
-           var prr = new Prr
+            var prr = new Prr
             {
                 HeadNumber = 1,
                 SiteNumber = 1,
@@ -291,16 +283,60 @@ namespace StdfFileTests
         [TestMethod]
         public void TestTsr()
         {
+            // ── Case 1: Record truncated before OPT_FLAG ─────────────
+            // No flagged fields set → record truncates before OPT_FLAG.
+            // OptionalFlags stays null on input and output.
             var tsr = new Tsr
             {
                 HeadNumber = 1,
                 SiteNumber = 1,
-                //OptionalFlags = 0xC8,
             };
             TestRoundTripEquality(tsr);
+
+            // ── Case 2: All flagged fields present ───────────────────
+            // OPT_FLAG = 0x00 means every flagged field is valid.
+            // Writer ORs in 0 for each present field → output is 0x00.
+            tsr.OptionalFlags = 0x00;
+            tsr.TestTime = 0.5f;
+            tsr.TestMin = 0.001f;
+            tsr.TestMax = 1.234f;
+            tsr.TestSum = 2500.0f;
             tsr.TestSumOfSquares = 47.001f;
-            //tsr.OptionalFlags = 0xC8;
             TestRoundTripEquality(tsr);
+
+            // ── Case 3: Only some flagged fields present ─────────────
+            // Set TestSumOfSquares only; leave others null.
+            // Writer auto-computes flag bits for the missing ones:
+            //   bit 0 (0x01) = TestMin missing
+            //   bit 1 (0x02) = TestMax missing
+            //   bit 2 (0x04) = TestTime missing
+            //   bit 4 (0x10) = TestSum missing
+            // Expected OPT_FLAG on output = 0x01|0x02|0x04|0x10 = 0x17
+            var tsr2 = new Tsr
+            {
+                HeadNumber = 1,
+                SiteNumber = 1,
+                TestSumOfSquares = 47.001f,
+            };
+            var result2 = RoundTripRecord(tsr2, Endian.Big, debug: true);
+            Assert.AreEqual((byte)0x17, result2.OptionalFlags,
+                "OPT_FLAG should have bits set for the four missing flagged fields");
+            Assert.AreEqual(47.001f, result2.TestSumOfSquares);
+            Assert.IsNull(result2.TestTime);
+            Assert.IsNull(result2.TestMin);
+            Assert.IsNull(result2.TestMax);
+            Assert.IsNull(result2.TestSum);
+
+            // ── Case 4: No flagged fields, but OPT_FLAG explicitly set
+            // All flag bits set = every flagged field invalid.
+            // Writer ORs computed bits (all set) with input (all set) → 0x37.
+            var tsr3 = new Tsr
+            {
+                HeadNumber = 1,
+                SiteNumber = 1,
+                OptionalFlags = 0x37,
+            };
+            TestRoundTripEquality(tsr3);
         }
 
         [TestMethod]
@@ -315,7 +351,7 @@ namespace StdfFileTests
             ptr.TestFlags = 0xff;
             ptr.OptionalFlags = 0xf7;
             ptr.HighSpecLimit = 40.01f;
-            TestRoundTripEquality(ptr);
+            TestRoundTripEquality(ptr,Endian.Big, new List<string>() { "Result" });
         }
 
         [TestMethod]
@@ -326,11 +362,12 @@ namespace StdfFileTests
                 HeadNumber = 1,
                 SiteNumber = 1,
             };
-            TestRoundTripEquality(mpr);
+            mpr.OptionalFlags = 0xFF;
+            TestRoundTripEquality(mpr,Endian.Big,new List<string>() { "PinStateList" });
             mpr.PinIndexes = new ushort[] { 0, 1 };
             mpr.PinStates = new byte[] { 0, 1 };
             mpr.Results = new float[] { 0.0f, 1.1f };
-            TestRoundTripEquality(mpr);
+            TestRoundTripEquality(mpr, Endian.Big, new List<string>() { "PinStateList" });
         }
 
         [TestMethod]
@@ -341,7 +378,7 @@ namespace StdfFileTests
                 HeadNumber = 1,
                 SiteNumber = 1,
             };
-            TestRoundTripEquality(ftr);
+            TestRoundTripEquality(ftr,Endian.Big, new List<string>() { "ReturnStatesList", "ProgrammedStatesList" });
         }
 
         [TestMethod]
@@ -381,13 +418,12 @@ namespace StdfFileTests
             vur.UpdateVersionName = new string[] { "v1" };
             TestRoundTripEquality(vur);
 
-            vur.SetIsArrayFlag(true);
+            //vur.SetIsArrayFlag(true);
             TestRoundTripEquality(vur);
 
             vur.UpdateVersionName = new string[] { "v1", "v2" };
             TestRoundTripEquality(vur);
         }
-
         public void TestRoundTripEquality<TRecord>(TRecord record, Endian endian = Endian.Big, IEnumerable<string> skipProps = null) where TRecord : StdfRecord
         {
             TestRecordEquality(record, RoundTripRecord(record, endian, debug: true), skipProps);

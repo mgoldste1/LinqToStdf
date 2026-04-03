@@ -86,11 +86,18 @@ namespace StdfFileSummaryCreator
         public static TypeSingleton getInstance()
         {
             if (_instance == null)
+            {
                 lock (_instanceLock)
+                {
                     if (_instance == null)
+                    {
                         _instance = new TypeSingleton();
+                    }
+                }
+            }
             return _instance;
         }
+
 
         public (string shortName, string fullName) ToNames(byte type, byte? subtype)
         {

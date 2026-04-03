@@ -3,5 +3,5 @@
 ################################################################################
 
 .vs
-/Main/.cr/personal/FavoritesList
-/Main/StdfFileSummaryCreator/Properties/PublishProfiles
+/Main/LinqToStdf.SourceGen/Generated
+.cr

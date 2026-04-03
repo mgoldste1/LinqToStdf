@@ -1,0 +1,71 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.20348.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>AnyCPU;x64</Platforms>
+    <AssemblyVersion>1.2.0</AssemblyVersion>
+    <FileVersion>1.2.0</FileVersion>
+
+    <AssemblyName>LinqToStdf.SourceGen</AssemblyName>
+    <RootNamespace>LinqToStdf</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <NoWarn>1701;1702;CS8618</NoWarn>
+    <WarningLevel>0</WarningLevel>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <NoWarn>1701;1702;CS8618</NoWarn>
+    <WarningLevel>0</WarningLevel>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Generated\**" />
+    <Compile Remove="Records\V4\OptionalFlags\**" />
+    <Compile Remove="Records\V4_originals\**" />
+    <EmbeddedResource Remove="Records\V4\OptionalFlags\**" />
+    <EmbeddedResource Remove="Records\V4_originals\**" />
+    <None Remove="Records\V4\OptionalFlags\**" />
+    <None Remove="Records\V4_originals\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.5" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.5" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LinqToStdf.SourceGen.Generator\LinqToStdf.SourceGen.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Resources.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Generated\LinqToStdf.SourceGen.Generator\LinqToStdf.SourceGen.Generator.StdfRecordConverterGenerator\*.g.cs" Exclude="Generated\LinqToStdf.SourceGen.Generator\LinqToStdf.SourceGen.Generator.StdfRecordConverterGenerator\GeneratedRegistration.g.cs" Link="Records\V4\%(Filename)%(Extension)" DependentUpon="Records\V4\$([System.String]::new('%(Filename)').Replace('.g','')).cs" />
+    <None Include="Generated\LinqToStdf.SourceGen.Generator\LinqToStdf.SourceGen.Generator.StdfRecordConverterGenerator\GeneratedRegistration.g.cs" Link="GeneratedRegistration.g.cs" />
+  </ItemGroup>
+
+</Project>

@@ -2,15 +2,17 @@
 
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net7.0-windows7.0</TargetFramework>
+		<TargetFramework>net10.0-windows10.0.20348.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<UseWindowsForms>true</UseWindowsForms>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<ApplicationIcon>mlem.ico</ApplicationIcon>
-		<SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion>10.0.20348.0</SupportedOSPlatformVersion>
 		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 		<PlatformTarget>x64</PlatformTarget>
 		<Platforms>AnyCPU;x64</Platforms>
+		<AssemblyVersion>1.2.0</AssemblyVersion>
+		<FileVersion>1.2.0</FileVersion>
 	</PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
@@ -34,7 +36,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\LinqToStdf\LinqToStdf.csproj" />
+    <ProjectReference Include="..\LinqToStdf.SourceGen.Generator\LinqToStdf.SourceGen.Generator.csproj" />
+    <ProjectReference Include="..\LinqToStdf.SourceGen\LinqToStdf.SourceGen.csproj" />
   </ItemGroup>
 
   <ItemGroup>
